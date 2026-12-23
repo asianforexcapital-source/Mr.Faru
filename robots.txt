@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://farhanalgo.online/sitemap.xml
+# AI Language Specification: https://farhanalgo.online/llms.txt
+# Full PScript v1.1 AI Spec: https://farhanalgo.online/llms-full.txt
+# JSON Schema: https://farhanalgo.online/pscript-schema.json

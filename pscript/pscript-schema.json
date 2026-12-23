@@ -1,0 +1,88 @@
+{
+  "name": "PScript",
+  "version": "1.1",
+  "header": "//@pscript=1.1",
+  "declarations": ["script", "pscript", "indicator", "strategy"],
+  "blockSyntax": "braces",
+  "keywords": [
+    "script", "pscript", "indicator", "strategy", "fn", "return",
+    "struct", "type", "enum", "new", "let", "state", "tickstate",
+    "var", "varip", "const", "if", "else", "for", "in", "to", "by",
+    "while", "switch", "break", "continue", "and", "or", "not", "true", "false", "na"
+  ],
+  "types": ["int", "float", "bool", "string", "color", "series", "box", "line", "label", "table", "polyline", "linefill", "array"],
+  "exclusiveFeatures": [
+    "Braced { ... } blocks and /* ... */ multi-line comments",
+    "Mutable user-defined structs (`struct Name { ... }`, `new Name { ... }`, `obj.field := val`) with live tick rollback",
+    "Explicit functions (`fn name(...) { return val }`) with nested early return & tuple return `[a, b]`",
+    "Fluent series TA/math chaining (`close.ema(9).crossover(close.ema(21))`)",
+    "Dynamic dot-method calls on arrays, strings, boxes, lines, labels, tables, polylines, linefills",
+    "Built-in Smart Money & ICT namespace (`smc.fvg`, `smc.swing_high`, `smc.swing_low`, `smc.bos`, `smc.choch`, `smc.order_block`, `smc.liquidity`, `smc.session_range`)",
+    "1-word non-repainting higher-timeframe tuple call (`mtf(\"4H\", [high, low, close])`)",
+    "Automatic breakeven & trailing stop automation (`strategy.breakeven`, `strategy.trail`)",
+    "Live portfolio/account introspection (`account.equity`, `account.balance`, `account.drawdown_pct`, `account.winrate`, `account.profit_factor`)",
+    "Risk-Reward chart zone visualizer (`zone.rr(left, entry, sl, tp, right, label)`)",
+    "Backtick template interpolation (`Price: ${close.round(2)}`)",
+    "Script runtime logging (`log.info`, `log.warn`, `log.error`)"
+  ],
+  "namespaces": {
+    "smc": {
+      "fvg": { "params": ["min_atr=0"], "returns": "[bullTop, bullBot, bearTop, bearBot]" },
+      "swing_high": { "params": ["left=5", "right=left"], "returns": "[price, pivotBar]" },
+      "swing_low": { "params": ["left=5", "right=left"], "returns": "[price, pivotBar]" },
+      "bos": { "params": ["left=5", "right=left"], "returns": "[dir, brokenLevel, pivotBar]" },
+      "choch": { "params": ["left=5", "right=left"], "returns": "[dir, brokenLevel, pivotBar]" },
+      "order_block": { "params": ["left=5", "right=left"], "returns": "[dir, obTop, obBot, obBar]" },
+      "liquidity": { "params": ["left=5", "right=left", "tol_atr=0.25"], "returns": "[eqhLevel, eqlLevel]" },
+      "session_range": { "params": ["session=\"0000-0500\"", "timezone=syminfo.timezone"], "returns": "[sessHigh, sessLow, inSession]" }
+    },
+    "ta": {
+      "single": [
+        "sma", "ema", "rma", "wma", "vwma", "hma", "swma", "alma", "vwap",
+        "rsi", "atr", "tr", "sar", "stoch", "cci", "mfi", "obv", "mom", "roc",
+        "wpr", "cmo", "tsi", "dev", "median", "range", "stdev", "variance",
+        "bbw", "kcw", "percentrank", "zscore", "linreg", "correlation",
+        "highest", "lowest", "highestbars", "lowestbars", "pivothigh", "pivotlow",
+        "crossover", "crossunder", "cross", "change", "cum", "rising", "falling",
+        "barssince", "valuewhen"
+      ],
+      "tuple": ["macd", "bb", "supertrend", "dmi", "kc", "vwap_bands", "pivot_point_levels"]
+    },
+    "math": [
+      "abs", "sqrt", "round", "round_to_mintick", "floor", "ceil", "log", "log10",
+      "exp", "pow", "min", "max", "avg", "sum", "sign", "sin", "cos", "tan",
+      "asin", "acos", "atan", "todegrees", "toradians", "random", "clamp", "lerp"
+    ],
+    "array": [
+      "new_float", "new_int", "new_bool", "new_string", "new_box", "new_line",
+      "new_label", "new_table", "new_polyline", "new_linefill", "new_point", "new",
+      "from", "push", "pop", "shift", "unshift", "get", "set", "insert", "remove",
+      "clear", "copy", "slice", "join", "size", "includes", "indexof", "reverse",
+      "sort", "sum", "avg", "min", "max", "stdev", "first", "last"
+    ],
+    "str": [
+      "tostring", "tonumber", "length", "contains", "startswith", "endswith",
+      "lower", "upper", "replace", "replace_all", "substring", "format"
+    ],
+    "strategy": {
+      "functions": ["entry", "order", "exit", "close", "close_all", "cancel", "cancel_all", "breakeven", "trail"],
+      "properties": ["position_size", "position_avg_price", "equity", "initial_capital", "netprofit", "openprofit", "opentrades", "closedtrades", "wintrades", "losstrades", "grossprofit", "grossloss", "max_drawdown"]
+    },
+    "account": [
+      "equity", "balance", "net_profit", "drawdown", "drawdown_pct",
+      "winrate", "profit_factor", "open_trades", "closed_trades", "position", "avg_price"
+    ],
+    "drawings": {
+      "box": ["new", "delete", "copy", "all", "get_left", "get_right", "get_top", "get_bottom", "set_left", "set_right", "set_top", "set_bottom", "set_lefttop", "set_rightbottom", "set_bgcolor", "set_border_color", "set_border_width", "set_border_style", "set_extend", "set_text", "set_text_color", "set_text_halign", "set_text_valign"],
+      "line": ["new", "delete", "copy", "all", "get_x1", "get_y1", "get_x2", "get_y2", "get_price", "set_x1", "set_y1", "set_x2", "set_y2", "set_xy1", "set_xy2", "set_color", "set_style", "set_width", "set_extend"],
+      "label": ["new", "delete", "copy", "all", "get_x", "get_y", "get_text", "set_x", "set_y", "set_xy", "set_text", "set_color", "set_textcolor", "set_style", "set_size"],
+      "table": ["new", "cell", "clear", "delete", "all", "set_bgcolor", "set_border_color", "set_border_width", "set_frame_color", "set_frame_width"],
+      "polyline": ["new", "delete", "all"],
+      "linefill": ["new", "delete", "all", "set_color"],
+      "chart.point": ["from_index", "from_time", "now"],
+      "zone": ["rr"]
+    },
+    "request": ["security", "security_lower_tf"],
+    "shorthands": ["mtf"]
+  }
+}

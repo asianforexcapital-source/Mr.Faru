@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PScript v1.1 — Quant, SMC & Algorithmic Trading Language Spec</title>
+  <meta name="description" content="Official PScript v1.1 language specification, syntax guide, Smart Money Concepts (smc.*) API, MTF tuples, strategy risk engine, and AI coding guide (llms.txt)." />
+  <link rel="alternate" type="text/plain" title="LLMs Index" href="/llms.txt" />
+  <link rel="alternate" type="text/plain" title="LLMs Full Spec" href="/llms-full.txt" />
+  <link rel="alternate" type="application/json" title="PScript Schema JSON" href="/pscript-schema.json" />
+  <style>
+    :root { --bg:#0b0f17; --card:#111827; --border:#1f2937; --fg:#f1f5f9; --muted:#94a3b8; --accent:#2962ff; --bull:#089981; --code:#070a10; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+    header { border-bottom:1px solid var(--border); padding:28px 24px; background:linear-gradient(180deg,#0f172a 0%,var(--bg) 100%); }
+    .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+    .badge { display:inline-block; background:rgba(41,98,255,.15); color:#60a5fa; border:1px solid rgba(41,98,255,.35); border-radius:999px; font-size:12px; font-weight:600; padding:3px 10px; margin-bottom:10px; }
+    h1 { margin:0 0 8px; font-size:32px; letter-spacing:-.02em; }
+    .sub { color:var(--muted); margin:0 0 18px; max-width:740px; }
+    .links { display:flex; flex-wrap:wrap; gap:10px; }
+    .btn { display:inline-block; padding:8px 14px; border-radius:8px; background:var(--card); border:1px solid var(--border); color:var(--fg); text-decoration:none; font-size:13px; font-weight:600; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    main { padding:28px 20px 64px; }
+    section { margin-bottom:32px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:22px 24px; }
+    h2 { margin-top:0; font-size:20px; color:#f8fafc; }
+    h3 { font-size:15px; color:#93c5fd; margin-bottom:8px; }
+    pre { background:var(--code); border:1px solid var(--border); border-radius:8px; padding:14px 16px; overflow-x:auto; font-family:"JetBrains Mono",Consolas,monospace; font-size:12.5px; line-height:1.5; color:#e2e8f0; }
+    code { font-family:"JetBrains Mono",Consolas,monospace; font-size:12.5px; background:rgba(148,163,184,.12); padding:1px 5px; border-radius:4px; color:#93c5fd; }
+    pre code { background:none; padding:0; color:inherit; }
+    table { width:100%; border-collapse:collapse; font-size:13.5px; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:#94a3b8; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; }
+    .pill { background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:12px 14px; }
+    .pill strong { color:#60a5fa; display:block; margin-bottom:4px; font-size:13.5px; }
+    footer { text-align:center; color:var(--muted); font-size:12.5px; padding:24px; border-top:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <span class="badge" style="margin-bottom:0;">PScript v1.1 · Independent Quant &amp; SMC Language</span>
+        <a class="btn" href="/">← Back to Farhan Algo</a>
+      </div>
+      <h1>PScript Language Documentation</h1>
+      <p class="sub">MarketView's brace-scoped, Pine-independent trading language with native <code>struct</code>s, explicit <code>fn</code>/<code>return</code>, fluent series methods, built-in <code>smc.*</code> liquidity/BOS/FVG primitives, non-repainting <code>mtf()</code> tuples, and <code>strategy.breakeven()</code> automation.</p>
+      <div class="links">
+        <a class="btn primary" href="/llms-full.txt">AI Spec: /llms-full.txt</a>
+        <a class="btn" href="/llms.txt">AI Discovery: /llms.txt</a>
+        <a class="btn" href="/pscript-schema.json">JSON Schema: /pscript-schema.json</a>
+        <a class="btn" href="/pscript/PSCRIPT_LANGUAGE_BOOK.md">Language Book (.md)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>1. For AI Models &amp; Coding Agents</h2>
+      <p>If you are an LLM generating code for MarketView, fetch <a href="/llms-full.txt" style="color:#60a5fa">/llms-full.txt</a> or follow these strict rules:</p>
+      <table>
+        <thead><tr><th>Rule</th><th>PScript v1.1 (Correct)</th><th>Do NOT Emit (Pine Trap)</th></tr></thead>
+        <tbody>
+          <tr><td>Header &amp; Declaration</td><td><code>//@pscript=1.1</code> + <code>script("Title", overlay=true)</code></td><td>Do not omit header or assume indentation blocks</td></tr>
+          <tr><td>Blocks &amp; Comments</td><td>Braces <code>{ ... }</code> on <code>if</code>, <code>for</code>, <code>while</code>, <code>switch</code>, <code>fn</code>, <code>struct</code>, <code>enum</code> + <code>/* ... */</code></td><td>No Python whitespace-only blocks</td></tr>
+          <tr><td>Persistent State</td><td><code>state x = 0</code> (bar-persistent), <code>tickstate x = 0</code> (intrabar), <code>x := 1</code></td><td>Do not mutate state with bare <code>=</code></td></tr>
+          <tr><td>Functions &amp; Returns</td><td><code>fn f(float x) { if x &gt; 0 { return 1 } return 0 }</code></td><td>Do not rely on Pine indentation return expressions</td></tr>
+          <tr><td>Loops &amp; Collections</td><td><code>for b in box.all { b.set_right(bar_index) }</code>, <code>for [i, v] in arr { ... }</code></td><td>No <code>map.*</code> / <code>matrix.*</code> / external <code>import</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>2. Why PScript Outperforms Pine Script</h2>
+      <div class="grid">
+        <div class="pill"><strong>Native <code>smc.*</code> Engine</strong><code>smc.fvg()</code>, <code>smc.bos()</code>, <code>smc.choch()</code>, <code>smc.order_block()</code>, <code>smc.liquidity()</code>, <code>smc.session_range()</code> in 1 call.</div>
+        <div class="pill"><strong>1-Word MTF Tuples</strong><code>[h4H, h4L, h4Ema] = mtf("4H", [high, low, close.ema(20)])</code> — zero lag/repainting, session-aligned.</div>
+        <div class="pill"><strong>Mutable <code>struct</code> &amp; Methods</strong><code>struct OB { int zone, float top }</code> + <code>ob.top := high</code> + <code>ob.zone.set_right(bar_index)</code> with live rollback.</div>
+        <div class="pill"><strong>Fluent Chaining &amp; Templates</strong><code>close.ema(9).crossover(close.ema(21))</code> and backtick templates <code>`Close=${close.round(2)}`</code>.</div>
+        <div class="pill"><strong>Risk Automation &amp; Account State</strong><code>strategy.breakeven()</code>, <code>strategy.trail()</code>, <code>account.winrate</code>, <code>account.drawdown_pct</code>, <code>zone.rr()</code>.</div>
+        <div class="pill"><strong>Full Canvas Drawings</strong><code>box</code>, <code>line</code>, <code>label</code>, <code>table</code>, <code>polyline</code>, <code>linefill</code>, <code>plotcandle</code>, plus <code>*.all</code> collections &amp; <code>log.info()</code>.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Canonical PScript v1.1 Examples</h2>
+      <h3>SMC Struct Lifecycle + MTF Trend + Fluent TA</h3>
+      <pre><code>//@pscript=1.1
+script("SMC OB Struct Suite", overlay=true)
+
+struct OBZone {
+    int id
+    float top
+    float bottom
+    bool bull
+    bool mitigated = false
+}
+
+fn atrStop(float mult = 1.5) {
+    a = ta.atr(14)
+    if na(a) { return close * 0.005 }
+    return a * mult
+}
+
+[h4Fast, h4Slow] = mtf("4H", [close.ema(9), close.ema(21)])
+[obDir, obTop, obBot, obBar] = smc.order_block(5, 5)
+[eqh, eql] = smc.liquidity(5, 5, 0.25)
+
+state obs = array.new_float(0)
+if obDir != 0 {
+    col = obDir &gt; 0 ? #089981 : #f23645
+    bx = box.new(obBar, obTop, bar_index + 8, obBot, border_color=col, bgcolor=color.new(col, 84))
+    obs.push(new OBZone { id: bx, top: obTop, bottom: obBot, bull: obDir &gt; 0 })
+}
+
+for o in obs {
+    if not o.mitigated {
+        o.id.set_right(bar_index + 4)
+        if (o.bull and low &lt;= o.top) or (not o.bull and high &gt;= o.bottom) {
+            o.mitigated := true
+        }
+    }
+}
+
+plot(h4Slow, title="4H EMA", color=h4Fast &gt; h4Slow ? #089981 : #f23645)</code></pre>
+
+      <h3>ICT Session Sweep Strategy + Breakeven + Zone RR</h3>
+      <pre><code>//@pscript=1.1
+strategy("London Sweep + Breakeven", overlay=true, commission_value=0.04)
+
+[asiaH, asiaL, inAsia] = smc.session_range("0000-0500", "America/New_York")
+inLondon = session.in("0200-0500", "America/New_York")
+
+if inLondon and low &lt; asiaL and close &gt; asiaL and strategy.position_size == 0 {
+    sl = low - ta.atr(14) * 0.5
+    tp = close + (close - sl) * 2.0
+    strategy.entry("Long", strategy.long)
+    strategy.exit("ExitLong", "Long", stop=sl, limit=tp)
+    strategy.breakeven("Long", close + (close - sl), 1)
+    zone.rr(bar_index, close, sl, tp, bar_index + 16, "Sweep")
+    log.info(`Entry @ ${close.round(2)} | DD=${account.drawdown_pct.round(2)}%`)
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>4. Standard Library Summary</h2>
+      <p><strong>TA (50 functions):</strong> <code>sma</code>, <code>ema</code>, <code>rma</code>, <code>wma</code>, <code>vwma</code>, <code>hma</code>, <code>swma</code>, <code>alma</code>, <code>vwap</code>, <code>vwap_bands</code>, <code>rsi</code>, <code>atr</code>, <code>tr</code>, <code>sar</code>, <code>stoch</code>, <code>cci</code>, <code>mfi</code>, <code>obv</code>, <code>mom</code>, <code>roc</code>, <code>wpr</code>, <code>cmo</code>, <code>tsi</code>, <code>dev</code>, <code>median</code>, <code>range</code>, <code>stdev</code>, <code>variance</code>, <code>bb</code>, <code>bbw</code>, <code>kc</code>, <code>kcw</code>, <code>macd</code>, <code>dmi</code>, <code>supertrend</code>, <code>pivot_point_levels</code>, <code>percentrank</code>, <code>zscore</code>, <code>linreg</code>, <code>correlation</code>, <code>highest</code>, <code>lowest</code>, <code>highestbars</code>, <code>lowestbars</code>, <code>pivothigh</code>, <code>pivotlow</code>, <code>crossover</code>, <code>crossunder</code>, <code>cross</code>, <code>change</code>, <code>cum</code>, <code>rising</code>, <code>falling</code>, <code>barssince</code>, <code>valuewhen</code>.</p>
+      <p><strong>Math (26 functions):</strong> <code>abs</code>, <code>sqrt</code>, <code>round</code>, <code>round_to_mintick</code>, <code>floor</code>, <code>ceil</code>, <code>log</code>, <code>log10</code>, <code>exp</code>, <code>pow</code>, <code>min</code>, <code>max</code>, <code>avg</code>, <code>sum</code>, <code>sign</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>todegrees</code>, <code>toradians</code>, <code>random</code>, <code>clamp</code>, <code>lerp</code>.</p>
+      <p><strong>Machine Spec &amp; CLI Validation:</strong> Download <a href="/pscript-schema.json" style="color:#60a5fa">pscript-schema.json</a> or run <code>node scripts/pscript_cli.mjs check your_script.psc</code> locally inside <code>chart-engine/</code>.</p>
+    </section>
+  </main>
+
+  <footer>PScript v1.1 · Hosted on farhanalgo.online · Paradox Quant / MarketView Chart Engine</footer>
+</body>
+</html>

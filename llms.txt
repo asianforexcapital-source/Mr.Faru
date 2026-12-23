@@ -1,0 +1,28 @@
+# PScript (MarketView Quant & SMC Scripting Language v1.1)
+
+> PScript (`//@pscript=1.1`) is MarketView's independent, brace-scoped scripting language for technical indicators, Smart Money Concepts (SMC/ICT) charts, and algorithmic backtesting strategies.
+
+## Quick Identity (Important for AI Code Generators)
+PScript is NOT Python-indented Pine Script. It uses explicit `{ ... }` braces, native `struct` / `fn` / `return` / `for x in arr`, backtick templates `` `${expr}` ``, built-in `smc.*` structure/FVG/OB/liquidity detectors, `mtf()` non-repainting tuples, `strategy.breakeven()`, `zone.rr()`, and `account.*` metrics.
+
+## Canonical Starter Template
+```pscript
+//@pscript=1.1
+script("My SMC Script", overlay=true)
+
+fast = close.ema(9)
+slow = close.ema(21)
+plot(fast, title="Fast", color=#089981)
+plot(slow, title="Slow", color=#f23645)
+
+[fvgBullT, fvgBullB, fvgBearT, fvgBearB] = smc.fvg(0.15)
+if not na(fvgBullT) {
+    box.new(bar_index - 2, fvgBullT, bar_index + 10, fvgBullB, border_color=#089981, bgcolor=color.new(#089981, 82), text="FVG+")
+}
+```
+
+## Documentation & Machine-Readable Endpoints
+- Full AI Reference & Examples: [llms-full.txt](https://farhanalgo.online/llms-full.txt)
+- Complete Human Language Book: [PSCRIPT_LANGUAGE_BOOK.md](https://farhanalgo.online/pscript/PSCRIPT_LANGUAGE_BOOK.md)
+- JSON API & Signature Schema: [pscript-schema.json](https://farhanalgo.online/pscript-schema.json)
+- Web Documentation Home: [https://farhanalgo.online/pscript](https://farhanalgo.online/pscript)

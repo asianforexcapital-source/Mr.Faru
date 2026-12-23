@@ -1,0 +1,180 @@
+# PScript v1.1 — Complete Specification for AI Code Generation
+
+> **TARGET LANGUAGE:** PScript (`//@pscript=1.1`, `script(...)`) for MarketView Chart Engine.
+> Read this entire reference before generating any PScript code. Do NOT output Python-indented Pine Script syntax.
+
+---
+
+## 1. CRITICAL SYNTAX RULES (DO vs DO NOT)
+
+1. **Header:** Always start line 1 with `//@pscript=1.1` and declare metadata with `script("Title", overlay=true)` or `strategy("Title", overlay=true, ...)`. (`pscript(...)` and `indicator(...)` also compile).
+2. **Braces Only (`{ ... }`):** ALWAYS wrap `if`, `else`, `for`, `while`, `switch`, `fn`, `struct`, `enum` bodies in `{ ... }`. Never rely on whitespace-only indentation.
+3. **State Keywords:**
+   - Local per-bar variable: `x = close` or `let x = close`
+   - Bar-persistent variable (initialized once on bar 0): `state count = 0` (synonym: `var`)
+   - Intrabar tick-persistent variable (not rolled back on live ticks): `tickstate ticks = 0` (synonym: `varip`)
+   - Reassignment / Mutation: `count := count + 1`, `count += 1`, `ob.top := high`
+4. **Functions (`fn` + `return`):**
+   - Preferred PScript style: `fn clampRsi(float src = close, int len = 14) { r = src.rsi(len); return r.clamp(0, 100) }`
+   - Multi-value tuple return: `fn bands(float src, int len) { m = src.ema(len); a = ta.atr(len); return [m + a, m - a] }` then `[u, d] = bands(close, 20)`.
+   - Arrow style `f(x) => { ... }` also works, including nested `if`/`switch` return values.
+5. **Structs & Enums:**
+   - Define struct: `struct OrderBlock { int zone, float top, float bottom, bool bull = true }`
+   - Instantiate: `ob = new OrderBlock { zone: b, top: high, bottom: low, bull: true }` or `OrderBlock(b, high, low, true)`
+   - Read/Update fields: `ob.top`, `ob.top := high`, `ob.zone.set_right(bar_index)`
+   - Define enum: `enum Bias { Bull, Bear, Neutral }` -> access `Bias.Bull`
+6. **Loops:**
+   - Range loop: `for i = 0 to 10 by 2 { ... }`
+   - Iterable loop: `for b in box.all { b.set_right(bar_index) }` or `for [idx, val] in myArr { ... }`
+7. **String Interpolation & Comments:**
+   - Backtick templates: `` `Price: ${close.round(2)} (${syminfo.ticker})` ``
+   - Multi-line comments `/* ... */` and single-line comments `// ...` are both supported.
+8. **Strict `na` Semantics:**
+   - Any arithmetic/comparison with `na` returns `na` (division by `0` is `na`).
+   - Check `na(x)`, guard with `nz(x, fallback)` or `fixnan(x)`.
+
+---
+
+## 2. BUILT-IN VARIABLES & TIME / SYMBOL METADATA
+
+- **Bar OHLCV:** `open`, `high`, `low`, `close`, `volume`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`, `bar_index`, `last_bar_index`, `time`, `time_close`, `timenow`, `last_bar_time`
+- **Calendar (symbol exchange timezone):** `year`, `month`, `dayofmonth`, `dayofweek` (`1=Sun .. 7=Sat`; constants `dayofweek.sunday`..`dayofweek.saturday`), `hour`, `minute`, `second`, `timestamp(y, m, d, h, min, s)`
+- **Session Helpers:**
+  - `time(timeframe, sessionSpec, timezone?)` -> returns `time` if current bar is in session, else `na`. Example: `!na(time(timeframe.period, "0830-1100", "America/New_York"))`
+  - `session.in(sessionSpec, timezone?)` -> `bool`
+  - `session.ismarket`, `session.isfirstbar`, `session.islastbar`
+- **Symbol Metadata:** `syminfo.mintick`, `syminfo.pointvalue`, `syminfo.ticker`, `syminfo.tickerid`, `syminfo.prefix`, `syminfo.currency`, `syminfo.basecurrency`, `syminfo.type`, `syminfo.timezone`, `syminfo.session`
+- **Timeframe:** `timeframe.period`, `timeframe.multiplier`, `timeframe.isseconds`, `timeframe.isminutes`, `timeframe.isintraday`, `timeframe.isdwm`, `timeframe.isdaily`, `timeframe.isweekly`, `timeframe.ismonthly`, `timeframe.change(tf)`, `timeframe.in_seconds(tf?)`
+- **Barstate:** `barstate.isfirst`, `barstate.islast`, `barstate.ishistory`, `barstate.isrealtime`, `barstate.isconfirmed`, `barstate.isnew`, `barstate.islastconfirmedhistory`
+
+---
+
+## 3. INPUTS
+
+`input.int(defval, title)`, `input.float(defval, title)`, `input.bool(defval, title)`, `input.string(defval, title)`, `input.source(defval, title)`, `input.color(defval, title)`, `input.timeframe(defval, title)`, `input.session(defval, title)`, `input.symbol(defval, title)`
+
+---
+
+## 4. COMPLETE STANDARD LIBRARY SIGNATURES
+
+### Smart Money Concepts (`smc.*` — PScript Native)
+- `smc.fvg(min_atr = 0)` -> `[bullTop, bullBot, bearTop, bearBot]` (`na` when no FVG on current bar)
+- `smc.swing_high(left = 5, right = left)` -> `[price, pivotBarIndex]`
+- `smc.swing_low(left = 5, right = left)` -> `[price, pivotBarIndex]`
+- `smc.bos(left = 5, right = left)` -> `[dir (+1 bull / -1 bear / 0 none), brokenLevel, pivotBarIndex]`
+- `smc.choch(left = 5, right = left)` -> `[dir (+1 bull / -1 bear / 0 none), brokenLevel, pivotBarIndex]`
+- `smc.order_block(left = 5, right = left)` -> `[dir (+1/-1/0), obTop, obBot, obCandleBarIndex]`
+- `smc.liquidity(left = 5, right = left, tol_atr = 0.25)` -> `[eqhLevel, eqlLevel]`
+- `smc.session_range(session = "0000-0500", timezone = syminfo.timezone)` -> `[sessHigh, sessLow, inSessionFlag]`
+
+### Multi-Timeframe (`mtf` & `request.*`)
+- `mtf(timeframe, expr, gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)`
+  - Supports tuple expressions: `[dHigh, dLow, dEma] = mtf("D", [high, low, close.ema(20)])`
+- `request.security(symbol, timeframe, expr, gaps, lookahead)` (scalar or tuple)
+- `request.security_lower_tf(symbol, timeframe, expr)` -> returns `array` handle of intrabar samples
+
+### Technical Analysis (`ta.*` + Fluent Series Chaining)
+All single-series `ta.*` functions can ALSO be called directly on a series: e.g. `close.ema(20)`, `high.highest(14)`, `fast.crossover(slow)`, `close.zscore(20)`.
+- **Single-Value:** `ta.sma(src, len)`, `ta.ema(src, len)`, `ta.rma(src, len)`, `ta.wma(src, len)`, `ta.vwma(src, len)`, `ta.hma(src, len)`, `ta.swma(src)`, `ta.alma(src, len, offset=0.85, sigma=6)`, `ta.vwap(src?)`, `ta.rsi(src, len)`, `ta.atr(len)`, `ta.tr`, `ta.sar(start=0.02, inc=0.02, max=0.2)`, `ta.stoch(src, hi, lo, len)` or `ta.stoch(src, len)`, `ta.cci(src, len)`, `ta.mfi(src, len)`, `ta.obv`, `ta.mom(src, len)`, `ta.roc(src, len)`, `ta.wpr(len)`, `ta.cmo(src, len)`, `ta.tsi(src, short=13, long=25)`, `ta.dev(src, len)`, `ta.median(src, len)`, `ta.range(src, len)`, `ta.stdev(src, len)`, `ta.variance(src, len)`, `ta.bbw(src, len, mult=2)`, `ta.kcw(src, len, mult=1.5)`, `ta.percentrank(src, len)`, `ta.zscore(src, len)`, `ta.linreg(src, len, offset=0)`, `ta.correlation(s1, s2, len)`, `ta.highest(src, len)`, `ta.lowest(src, len)`, `ta.highestbars(src, len)`, `ta.lowestbars(src, len)`, `ta.pivothigh([src,] left, right)`, `ta.pivotlow([src,] left, right)`, `ta.crossover(a, b)`, `ta.crossunder(a, b)`, `ta.cross(a, b)`, `ta.change(src, len=1)`, `ta.cum(src)`, `ta.rising(src, len)`, `ta.falling(src, len)`, `ta.barssince(cond)`, `ta.valuewhen(cond, src, occ=0)`
+- **Tuples:**
+  - `[macdLine, signalLine, hist] = ta.macd(src, fast=12, slow=26, sig=9)`
+  - `[basis, upper, lower] = ta.bb(src, len=20, mult=2)`
+  - `[st, dir] = ta.supertrend(factor=3, atrPeriod=10)` (`dir < 0` bull, `dir > 0` bear)
+  - `[plusDI, minusDI, adx] = ta.dmi(diLen=14, adxSmooth=14)`
+  - `[basis, upper, lower] = ta.kc(src, len=20, mult=1.5, use_true_range=true)`
+  - `[vwap, upper, lower] = ta.vwap_bands(src=hlc3, mult=1.5)`
+  - `[p, r1, s1, r2, s2, r3, s3] = ta.pivot_point_levels()`
+
+### Collections (`array.*`), Strings (`str.*`), Math (`math.*`), Colors (`color.*`)
+- **Arrays:** `nums = [1, 2, 3]` or `array.new_float(size, init)` (`new_int`, `new_bool`, `new_string`, `new_box`, `new_line`, `new_label`, `new_table`, `new_polyline`, `new_linefill`, `new_point`, `new<T>(size, init)`). Methods: `.push(v)`, `.pop()`, `.shift()`, `.unshift(v)`, `.get(i)`, `.set(i, v)`, `.insert(i, v)`, `.remove(i)`, `.clear()`, `.copy()`, `.slice(from, to)`, `.join(sep)`, `.size()`, `.includes(v)`, `.indexof(v)`, `.reverse()`, `.sort(order?)`, `.sum()`, `.avg()`, `.min()`, `.max()`, `.stdev()`, `.first()`, `.last()`.
+- **Math:** `math.abs`, `sqrt`, `round(x, prec?)`, `round_to_mintick(x)`, `floor`, `ceil`, `log`, `log10`, `exp`, `pow`, `min`, `max`, `avg`, `sum`, `sign`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `todegrees`, `toradians`, `random(min, max)`, `clamp(val, lo, hi)`, `lerp(a, b, t)`. Also chained: `val.round(2)`, `val.clamp(0, 100)`.
+- **Strings:** `` `tpl ${val}` ``, `str.tostring`, `str.tonumber`, `str.length`, `str.contains`, `str.startswith`, `str.endswith`, `str.upper`, `str.lower`, `str.replace`, `str.replace_all`, `str.substring`, `str.format`, and dot syntax `s.upper()`, `val.tostring()`.
+
+### Plots, Canvas Drawings & Console
+- `plot(series, title, color, linewidth, style, offset)` (`style`: `plot.style_line`, `stepline`, `histogram`, `columns`, `area`, `circles`, `cross`)
+- `plotcandle(open, high, low, close, title, color, wickcolor, bordercolor)`
+- `hline(price, title, color, linestyle)`, `fill(p1, p2, color)`, `bgcolor(color, offset)`, `barcolor(color, offset)`
+- `plotshape(cond, style, location, color, text, offset)`, `plotchar(cond, title, char, location, color, text, offset)`, `plotarrow(series, colorup, colordown, offset)`
+- `box.new/delete/copy/all/get_*/set_*`, `line.new/delete/copy/all/get_*/get_price/set_*`, `label.new/delete/copy/all/get_*/set_*`, `table.new/cell/clear/delete/all/set_*`
+- `chart.point.from_index(idx, price)`, `chart.point.from_time(t, price)`, `chart.point.now(price)`
+- `polyline.new(points, curved, closed, xloc, line_color, fill_color, line_style, line_width)`
+- `linefill.new(line1, line2, color)`, `linefill.set_color(lf, color)`, `linefill.delete(lf)`
+- `zone.rr(left, entry, sl, tp, right, label)` — automatic target & stop Risk/Reward shaded boxes + R:R ratio label
+- `log.info(...)`, `log.warn(...)`, `log.error(...)`, `alert(msg)`, `alertcondition(cond, title, msg)`
+
+### Strategy Engine (`strategy.*` & `account.*`)
+- Config in header: `strategy("Name", overlay=true, initial_capital=100000, pyramiding=1, process_orders_on_close=false, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1, default_qty_type=strategy.percent_of_equity, default_qty_value=10, margin_long=100)`
+- Orders: `strategy.entry(id, dir, qty?, limit?, stop?, when?)`, `strategy.order(...)`, `strategy.exit(id, from_entry, stop?, limit?, profit?, loss?, trail_price?, trail_points?, trail_offset?, qty_percent?, when?)`, `strategy.close`, `strategy.close_all`, `strategy.cancel`, `strategy.cancel_all`
+- PScript Risk Helpers: `strategy.breakeven(from_entry, trigger, offset=0)`, `strategy.trail(from_entry, points, offset=0)`
+- Metrics: `strategy.position_size`, `strategy.position_avg_price`, `strategy.equity`, `strategy.netprofit`, `strategy.opentrades`, `strategy.closedtrades`, `strategy.wintrades`, `strategy.losstrades`, `account.equity`, `account.balance`, `account.drawdown`, `account.drawdown_pct`, `account.winrate`, `account.profit_factor`, `account.position`, `account.avg_price`
+
+---
+
+## 5. COMPLETE VERIFIED PScript v1.1 EXAMPLES
+
+### Example 1: SMC Multi-Timeframe Structure + Order Block Structs
+```pscript
+//@pscript=1.1
+script("SMC OB Struct Lifecycle", overlay=true)
+
+maxObs = input.int(12, title="Max Order Blocks")
+
+struct OBZone {
+    int id
+    float top
+    float bottom
+    bool bull
+    bool mitigated = false
+}
+
+[h4Fast, h4Slow] = mtf("4H", [close.ema(9), close.ema(21)])
+[obDir, obTop, obBot, obBar] = smc.order_block(5, 5)
+[fvgBullT, fvgBullB, fvgBearT, fvgBearB] = smc.fvg(0.1)
+
+state obs = array.new_float(0)
+if obDir != 0 {
+    col = obDir > 0 ? #089981 : #f23645
+    bx = box.new(obBar, obTop, bar_index + 8, obBot, border_color=col, bgcolor=color.new(col, 84), text=obDir > 0 ? "OB+" : "OB-")
+    obs.push(new OBZone { id: bx, top: obTop, bottom: obBot, bull: obDir > 0 })
+    if obs.size() > maxObs {
+        old = obs.shift()
+        old.id.delete()
+    }
+}
+
+for o in obs {
+    if not o.mitigated {
+        o.id.set_right(bar_index + 4)
+        if (o.bull and low <= o.top) or (not o.bull and high >= o.bottom) {
+            o.mitigated := true
+            o.id.set_bgcolor(color.new(#787b86, 90))
+        }
+    }
+}
+
+plot(h4Slow, title="4H Slow EMA", color=h4Fast > h4Slow ? #089981 : #f23645)
+```
+
+### Example 2: ICT Killzone Session Range + Liquidity Sweep Strategy
+```pscript
+//@pscript=1.1
+strategy("London Sweep + Breakeven", overlay=true, commission_value=0.04)
+
+rrTarget = input.float(2.0, title="Reward/Risk")
+[asiaH, asiaL, inAsia] = smc.session_range("0000-0500", "America/New_York")
+inLondon = session.in("0200-0500", "America/New_York")
+
+plot(asiaH, title="Asia High", color=#f59e0b, style=plot.style_stepline)
+plot(asiaL, title="Asia Low", color=#38bdf8, style=plot.style_stepline)
+
+longSweep = inLondon and low < asiaL and close > asiaL and strategy.position_size == 0
+if longSweep {
+    sl = low - ta.atr(14) * 0.5
+    tp = close + (close - sl) * rrTarget
+    strategy.entry("Long", strategy.long)
+    strategy.exit("ExitLong", "Long", stop=sl, limit=tp)
+    strategy.breakeven("Long", close + (close - sl), 1)
+    zone.rr(bar_index, close, sl, tp, bar_index + 16, "London")
+    log.info(`Sweep Long @ ${close.round(2)} | WinRate: ${account.winrate.round(1)}%`)
+}
+```
